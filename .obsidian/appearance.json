@@ -1,5 +1,6 @@
 {
   "enabledCssSnippets": [
     "headings"
-  ]
+  ],
+  "showRibbon": true
 }
