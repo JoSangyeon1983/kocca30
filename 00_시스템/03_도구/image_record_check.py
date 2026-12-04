@@ -47,6 +47,7 @@ def validate(record_path, root, include_archive=False):
     if len(prompt_markers) != len(prompts) or any(not text.strip() for text in prompts.values()):
         raise ValueError("Duplicate, missing or empty prompt block")
     paths = []
+    article_paths = set()
     labels = 0
     for item in data["images"]:
         path = inside(root, item["path"])
@@ -73,6 +74,8 @@ def validate(record_path, root, include_archive=False):
             raise ValueError(f"Prompt list empty: {path.name}")
         labels += sum(expected.values())
         paths.append(path)
+        if not item.get("standalone", False):
+            article_paths.add(path)
     if len(set(paths)) != len(paths):
         raise ValueError("Duplicate final image path")
     frontmatter = body.split("---", 2)[1]
@@ -86,7 +89,7 @@ def validate(record_path, root, include_archive=False):
     article_images = re.findall(r'<img\b[^>]*\bsrc="([^"]+)"', article)
     article_targets = {inside(root, str((article_path.parent / unquote(ref)).relative_to(root)))
                        for ref in article_images}
-    if set(paths) != article_targets:
+    if article_paths != article_targets:
         raise ValueError("Article image targets do not match record")
     visible = re.sub(r"(?ms)^```[^\n]*\n.*?^```\s*$", "", body)
     refs = re.findall(r"\[[^\]\n]*\]\(([^)]+)\)", visible)
