@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[2]
 work = Path(__file__).resolve().parent
 manifest_path = work / 'outputs/20261110/verification.json'
 manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
-xlsx_path = Path(manifest['delivery'])
+xlsx_path = root / manifest['delivery']
 ns = {'m': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
 relationship = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id'
 checks = []

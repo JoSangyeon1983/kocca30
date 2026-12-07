@@ -103,7 +103,7 @@ await fs.copyFile(intermediate, delivery);
 assert.equal(hash(await fs.readFile(delivery)), hash(await fs.readFile(intermediate)));
 const manifest = {
   snapshotTime: `${snapshotTime} KST`,
-  delivery,
+  delivery: path.relative(root, delivery).split(path.sep).join('/'),
   sha256: hash(await fs.readFile(delivery)),
   bytes: (await fs.stat(delivery)).size,
   verifiedDataCells: sourceRecords.reduce((sum, input) => sum + input.rows.length * 3, 0),
