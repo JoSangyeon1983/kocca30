@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>버나 핀볼 · 범퍼 배치 시안</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5efe2;
+      --ink: #1b292e;
+      --muted: #4f5e5d;
+      --line: #d4c9b7;
+      --jade: #185f55;
+      --jade-pale: #e4ece2;
+      --board: #132530;
+      --white: #fffdf5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Pretendard", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+      line-height: 1.6;
+    }
+    main { max-width: 1200px; margin: auto; padding: 48px 32px 64px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.7rem, 4.1vw, 2.7rem); letter-spacing: -.055em; line-height: 1.2; }
+    header > p { margin-top: 14px; color: var(--muted); }
+    .board-panel {
+      margin-top: 26px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px;
+      background: #fffaf0;
+    }
+    .route-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+    button {
+      min-width: 92px;
+      border: 1px solid #808a7b;
+      border-radius: 999px;
+      padding: 7px 16px;
+      background: #fffaf0;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] { color: #fff; border-color: var(--jade); background: var(--jade); }
+    button:focus-visible { outline: 2px solid #163f7c; outline-offset: 3px; }
+    canvas { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--board); }
+    .route-note { min-height: 2.3em; padding: 12px 3px 0; color: var(--muted); }
+    .review { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .review > section { padding: 19px 21px; border: 1px solid var(--line); border-radius: 15px; }
+    .review > section:first-child { background: var(--jade-pale); border-color: #afc4ae; }
+    h2 { font-size: 1.11rem; margin-bottom: 8px; letter-spacing: -.025em; }
+    .review p, li { color: #33423f; }
+    ul { margin: 0; padding-left: 1.22em; }
+    @media (max-width: 700px) {
+      main { padding: 28px 14px 48px; }
+      .board-panel { padding: 9px; }
+      .review { grid-template-columns: 1fr; }
+      .route-controls { margin: 3px 2px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>버나 핀볼 범퍼 배치 시안</h1>
+      <p>한 배치에 범퍼 9개를 놓고, 좌·중앙·우로 보낸 공이 위에서 여러 번 맞은 뒤 내려오는 경로를 그렸습니다. 궤적은 손으로 정한 예시입니다.</p>
+    </header>
+    <section class="board-panel" aria-label="상단 득점과 하단 복귀를 보여 주는 범퍼 배치">
+      <div class="route-controls" role="group" aria-label="예시 궤적 선택">
+        <button type="button" data-route="left" aria-pressed="true">왼쪽 경로</button>
+        <button type="button" data-route="center" aria-pressed="false">가운데 경로</button>
+        <button type="button" data-route="right" aria-pressed="false">오른쪽 경로</button>
+      </div>
+      <canvas id="board" width="1040" height="530" role="img" aria-label="상단에 둥근 범퍼 9개, 하단에 한 쌍의 복귀 가이드와 막대 위 버나. 노란 점은 범퍼 접점, 점선은 복귀 경로 예시.">상단의 범퍼가 연속 반사를 만들고, 하단의 가이드가 바깥쪽으로 떨어지는 공을 버나 이동 범위 쪽으로 모읍니다.</canvas>
+      <p id="route-note" class="route-note" aria-live="polite"></p>
+    </section>
+    <div class="review">
+      <section>
+        <h2>반복 작업이 커지는 경우</h2>
+        <p>범퍼마다 위치와 반발을 조정하면서 복귀 범위까지 함께 바꾸면, 한 군데를 고칠 때 다른 경로도 달라집니다. 이 시안은 범퍼 배치 하나와 가이드 한 쌍을 고정하고, 세 가지 출발 방향에서 의도한 흐름만 비교합니다.</p>
+      </section>
+      <section>
+        <h2>채택 판단 기준</h2>
+        <ul>
+          <li>세 방향 모두 위쪽에서 연속 득점할 여지가 있는가.</li>
+          <li>좌우로 보낸 공도 막대로 받아낼 수 있는 범위로 돌아오는가.</li>
+          <li>중앙에 머무는 것만으로 점수와 회수에서 우위를 차지하는가.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <script>
+    const routes = {
+      left: {
+        name: '왼쪽',
+        hits: [[280, 246], [144, 152], [250, 86]],
+        back: [[338, 246], [398, 390], [458, 465]],
+        note: '왼쪽으로 보낸 공이 바깥 범퍼와 윗줄 범퍼를 거칩니다. 가장자리로 내려오면 왼쪽 가이드가 받아낼 수 있는 범위의 왼쪽으로 돌려보내는 구상입니다.'
+      },
+      center: {
+        name: '가운데',
+        hits: [[501, 245], [603, 160], [543, 83]],
+        back: [[443, 247], [500, 465]],
+        note: '가운데로 보낸 공도 위쪽에서 옆으로 빠져 여러 범퍼를 거치는 예시입니다. 공은 중앙 부근으로 돌아오며, 다시 보낼 방향은 플레이어가 고릅니다.'
+      },
+      right: {
+        name: '오른쪽',
+        hits: [[751, 244], [887, 149], [785, 91]],
+        back: [[665, 264], [643, 390], [580, 465]],
+        note: '오른쪽으로 보낸 공도 여러 범퍼를 거칩니다. 오른쪽 가이드의 끝을 버나 이동 범위 안쪽에 두어, 가장자리에서 내려오는 공을 받아낼 수 있게 하는 구상입니다.'
+      }
+    };
+
+    const bumperRows = [
+      [[257, 65], [542, 61], [778, 70]],
+      [[122, 152], [625, 162], [909, 148]],
+      [[294, 229], [481, 236], [737, 227]]
+    ];
+    const launch = [515, 465];
+    const canvas = document.getElementById('board');
+    const context = canvas.getContext('2d');
+    const buttons = document.querySelectorAll('[data-route]');
+    const routeNote = document.getElementById('route-note');
+
+    function drawLine(points, color, width, dash = []) {
+      context.beginPath();
+      context.moveTo(...points[0]);
+      for (const point of points.slice(1)) context.lineTo(...point);
+      context.strokeStyle = color;
+      context.lineWidth = width;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      context.setLineDash(dash);
+      context.stroke();
+      context.setLineDash([]);
+    }
+
+    function drawDot(x, y, radius, fill, border, weight = 1) {
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fillStyle = fill;
+      context.fill();
+      if (border) {
+        context.strokeStyle = border;
+        context.lineWidth = weight;
+        context.stroke();
+      }
+    }
+
+    function drawText(value, x, y, color, size, align = 'left') {
+      context.fillStyle = color;
+      context.textAlign = align;
+      context.font = '650 ' + size + 'px "맑은 고딕", sans-serif';
+      context.fillText(value, x, y);
+    }
+
+    function drawBoard(route) {
+      context.fillStyle = '#132530';
+      context.fillRect(0, 0, 1040, 530);
+      context.fillStyle = '#1b3340';
+      context.fillRect(28, 25, 984, 286);
+      context.fillStyle = '#173c3b';
+      context.fillRect(327, 416, 386, 80);
+      drawLine([[327, 496], [327, 426], [713, 426], [713, 496]], '#9bbdaf', 1.5, [5, 6]);
+
+      drawText('상단 연속 득점', 45, 58, '#dce8e9', 17);
+      drawText('복귀 가이드', 45, 366, '#dce8e9', 17);
+      drawText('버나 이동 범위', 520, 519, '#cde3d8', 17, 'center');
+      drawText(route.name + ' 출발 예시', 995, 58, '#ffe4a7', 17, 'right');
+
+      const leftGuide = [[164, 330], [398, 390]];
+      const rightGuide = [[886, 335], [643, 390]];
+      drawLine(leftGuide, '#806d4b', 16);
+      drawLine(rightGuide, '#806d4b', 16);
+      drawLine(leftGuide, '#eac480', 3);
+      drawLine(rightGuide, '#eac480', 3);
+
+      for (const row of bumperRows) {
+        for (const [x, y] of row) {
+          drawDot(x, y, 22, '#234f57', '#9abbb1', 2);
+          drawDot(x, y, 12, '#315f65', '#65948e', 1);
+        }
+      }
+
+      drawLine([launch, ...route.hits], '#ffd77d', 3.5);
+      drawLine([route.hits[2], ...route.back], '#9ce0d3', 3.2, [8, 7]);
+      route.hits.forEach(([x, y], index) => {
+        drawDot(x, y, 10, '#ffe3a2', '#172831', 2);
+        drawText(String(index + 1), x, y + 4, '#172831', 11, 'center');
+      });
+
+      const [landingX, landingY] = route.back[route.back.length - 1];
+      drawDot(landingX, landingY, 6, '#9ce0d3', '#142b31', 2);
+      drawLine([[launch[0], 480], [launch[0], 504]], '#d8a36f', 5);
+      context.beginPath();
+      context.ellipse(launch[0], 475, 32, 7, 0, 0, Math.PI * 2);
+      context.fillStyle = '#e6bf82';
+      context.fill();
+      context.strokeStyle = '#b84543';
+      context.lineWidth = 4;
+      context.stroke();
+
+      drawLine([[815, 510], [839, 510]], '#ffd77d', 3.5);
+      drawText('득점 구간', 847, 515, '#f4e6cd', 13);
+      drawLine([[918, 510], [941, 510]], '#9ce0d3', 3, [5, 5]);
+      drawText('복귀', 949, 515, '#d2eee7', 13);
+    }
+
+    function showRoute(key) {
+      const route = routes[key];
+      for (const button of buttons) {
+        button.setAttribute('aria-pressed', String(button.dataset.route === key));
+      }
+      routeNote.textContent = route.note;
+      drawBoard(route);
+    }
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => showRoute(button.dataset.route));
+    }
+    showRoute('left');
+  </script>
+</body>
+</html>
