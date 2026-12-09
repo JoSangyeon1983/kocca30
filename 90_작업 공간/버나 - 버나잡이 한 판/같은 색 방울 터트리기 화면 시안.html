@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>같은 색 방울 터트리기 화면 시안</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Pretendard", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
+      --ink: #f7eee0;
+      --muted: #bcb8a7;
+      --gold: #f2cb85;
+      --rule: #3b443c;
+      background: #171d19;
+      color: var(--ink);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    p, h1, h2 { margin: 0; }
+    button { font: inherit; }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+    .review {
+      display: grid;
+      grid-template-columns: minmax(0, 1120px) minmax(184px, 218px);
+      align-items: center;
+      justify-content: center;
+      gap: clamp(24px, 3vw, 44px);
+      min-height: 100svh;
+      padding: 24px;
+      background: radial-gradient(ellipse at 32% 20%, #2a3026, transparent 60%);
+    }
+
+    .stage {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      container-type: size;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 1px solid #716245;
+      border-radius: 18px;
+      background: #122520;
+      box-shadow: 0 22px 64px #0a100bcc, 0 0 0 5px #0c120e;
+      --plate-x: 50%;
+      --plate-y: 75.8%;
+      --tip-x: 50%;
+      --tip-y: 77.4%;
+    }
+
+    .courtyard {
+      position: absolute;
+      z-index: -3;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      filter: brightness(.68) saturate(.73);
+    }
+
+    .stage::before, .stage::after {
+      position: absolute;
+      pointer-events: none;
+      content: "";
+    }
+
+    .stage::before {
+      z-index: -2;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 62%, #18352b00 16%, #0b19165c 69%, #0b1512d9 100%),
+        linear-gradient(180deg, #12231ff5 0%, #19342ccf 20%, #1b382e83 39%, #17382f20 61%, #191b1455 79%, #171912c2 100%);
+    }
+
+    .stage::after {
+      z-index: 10;
+      inset: 1.66cqh;
+      border: 1px solid #d5b67c3b;
+      border-radius: 1.66cqh;
+    }
+
+    .hud {
+      position: absolute;
+      inset: 0 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(20cqh, 41cqh) auto;
+      align-items: center;
+      gap: 4.1cqh;
+      padding: 4.25cqh 5.75cqh 0;
+    }
+
+    .game-title {
+      font-size: 5.25cqh;
+      font-weight: 850;
+      letter-spacing: -.065em;
+      line-height: 1.15;
+    }
+
+    .collection {
+      display: block;
+      margin-bottom: 0.9cqh;
+      color: var(--gold);
+      font-size: 2.02cqh;
+      font-weight: 700;
+      letter-spacing: .07em;
+    }
+
+    .timer {
+      grid-column: 3;
+      grid-row: 1;
+      padding-left: 2.59cqh;
+      border-left: 1px solid #e9cd8b55;
+      text-align: right;
+    }
+
+    .timer-label, .score-label {
+      color: #e5ddc8;
+      font-size: 1.94cqh;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .timer-value {
+      display: block;
+      margin-top: 0.14cqh;
+      color: #ffedc6;
+      font-size: 7.25cqh;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      letter-spacing: -.06em;
+      line-height: 1;
+    }
+
+    .timer-unit {
+      margin-left: 0.32cqh;
+      font-size: 2.27cqh;
+      font-weight: 700;
+    }
+
+    .score {
+      grid-column: 2;
+      grid-row: 1;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 1.55cqh;
+      align-items: center;
+    }
+
+    .score-track {
+      overflow: hidden;
+      height: 0.97cqh;
+      border: 1px solid #d9bd8057;
+      border-radius: 99px;
+      background: #0e1c17;
+    }
+
+    .score-fill {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #ba8749, #fee19a);
+      transition: width 200ms ease;
+    }
+
+    .score-value {
+      min-width: 2ch;
+      color: var(--gold);
+      font-size: 2.88cqh;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      line-height: 1;
+      text-align: right;
+    }
+
+    [data-color="blue"] {
+      --color-top: #b1e0ff;
+      --color-main: #3d9ee9;
+      --color-shade: #1c529b;
+      --color-edge: #79cafa;
+    }
+
+    [data-color="yellow"] {
+      --color-top: #fff1aa;
+      --color-main: #ffd05a;
+      --color-shade: #b7761e;
+      --color-edge: #ffdf76;
+    }
+
+    [data-color="magenta"] {
+      --color-top: #ffc8e9;
+      --color-main: #ed579b;
+      --color-shade: #9d2458;
+      --color-edge: #fa86bf;
+    }
+
+    .targets {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .orb {
+      --size: 12cqh;
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--size);
+      aspect-ratio: 1;
+      border: 1px solid var(--color-edge);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background:
+        radial-gradient(ellipse at 30% 23%, #fff9 0 3%, #fff0 32%),
+        radial-gradient(ellipse at 39% 31%, var(--color-top), var(--color-main) 48%, var(--color-shade) 94%);
+      box-shadow: inset 0 -0.79cqh 1.66cqh #44243532, 0 0.86cqh 1.76cqh #11150e93;
+    }
+
+    .orb::after {
+      position: absolute;
+      inset: 7% 9% 14%;
+      border: 1px solid #fff5;
+      border-top-color: #fff9;
+      border-bottom-color: transparent;
+      border-radius: inherit;
+      content: "";
+    }
+
+    .orb.is-popped { visibility: hidden; }
+    .stage[data-state="impact"] .orb.is-popped { visibility: visible; animation: pop 450ms ease-out both; }
+
+    @keyframes pop {
+      from { opacity: .9; transform: translate(-50%, -50%) scale(.77); filter: brightness(1.6); }
+      to { opacity: 0; transform: translate(-50%, -50%) scale(1.36); filter: brightness(1.2); }
+    }
+
+    .rod {
+      position: absolute;
+      z-index: 2;
+      left: var(--tip-x);
+      top: var(--tip-y);
+      width: 2.3cqh;
+      height: 17.7cqh;
+      border: 1px solid #e7c28b;
+      border-radius: 0.79cqh;
+      transform: translateX(-50%) rotate(-12deg);
+      transform-origin: top center;
+      background: linear-gradient(90deg, #6e4527, #d29b59 34%, #f0c78b 45%, #ac763e 71%, #57371f);
+      box-shadow: 0.43cqh 0.36cqh 1.08cqh #140e0d75;
+    }
+
+    .rod::after {
+      position: absolute;
+      inset: auto -0.11cqh 3.74cqh;
+      height: 1.44cqh;
+      border-radius: 0.14cqh;
+      background: linear-gradient(90deg, #725034, #ae7845, #533824);
+      content: "";
+    }
+
+    .plate {
+      position: absolute;
+      z-index: 3;
+      left: var(--plate-x);
+      top: var(--plate-y);
+      width: 26cqh;
+      height: 9cqh;
+      translate: -50% -50%;
+      rotate: -5deg;
+      filter: drop-shadow(0 0.86cqh 0.97cqh #0d110e7d);
+    }
+
+    .plate::before, .plate::after {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 81%;
+      border-radius: 50%;
+      content: "";
+    }
+
+    .plate::before {
+      top: 17%;
+      border: 1px solid var(--color-edge);
+      background: linear-gradient(var(--color-main), var(--color-shade));
+      box-shadow: inset 0 -0.32cqh 0 #241a2445;
+    }
+
+    .plate::after {
+      top: 0;
+      border: 0.76cqh solid var(--color-main);
+      background:
+        repeating-radial-gradient(ellipse at center, #69422518 0 1px, transparent 2px 1.01cqh),
+        radial-gradient(ellipse at 42% 35%, #f5d18f, #d9a563 72%);
+      box-shadow: inset 0 0 0 1px #ffe4ae, 0 0 0 1px var(--color-edge), 0 0 1.22cqh var(--color-shade);
+    }
+
+    .impact-orb {
+      display: none;
+      z-index: 3;
+      --x: 50%;
+      --y: 34.5%;
+    }
+
+    .impact-points {
+      display: none;
+      position: absolute;
+      z-index: 4;
+      left: 56%;
+      top: 32.8%;
+      color: #ffe0a3;
+      font-size: 6.12cqh;
+      font-weight: 850;
+      line-height: 1;
+      text-shadow: 0 0.18cqh 0.58cqh #391e18;
+    }
+
+    .catch-guide {
+      display: none;
+      position: absolute;
+      left: var(--tip-x);
+      top: var(--tip-y);
+      width: 16cqh;
+      height: 4cqh;
+      border: 0.29cqh dashed #ffdf91;
+      border-radius: 50%;
+      translate: -50% -50%;
+      z-index: 4;
+      background: #ffe0a329;
+      box-shadow: 0 0 2.16cqh #fceb8266;
+    }
+
+    .catch-guide::before {
+      position: absolute;
+      top: -2.88cqh;
+      left: calc(50% - 0.61cqh);
+      width: 1.22cqh;
+      height: 1.22cqh;
+      rotate: 45deg;
+      border: solid #fff3ca;
+      border-width: 0 0.31cqh 0.31cqh 0;
+      content: "";
+    }
+
+    .stage[data-state="impact"] .plate { display: none; }
+    .stage[data-state="impact"] :is(.impact-orb, .impact-points) { display: block; }
+    .stage[data-state="catch"] { --plate-y: 65%; }
+    .stage[data-state="catch"] .catch-guide { display: block; }
+
+    .instruction {
+      position: absolute;
+      z-index: 5;
+      inset: auto auto 3.5cqh 50%;
+      width: max-content;
+      max-width: calc(100% - 11cqh);
+      translate: -50%;
+      padding: 1.35cqh 3.15cqh;
+      border: 1px solid #d2ae7455;
+      border-radius: 1.44cqh;
+      background: #211f16df;
+      color: #fff1d7;
+      font-size: 2.59cqh;
+      font-weight: 750;
+      line-height: 1.35;
+      text-align: center;
+      word-break: keep-all;
+    }
+
+    .review-panel { align-self: center; min-width: 0; }
+    .review-panel h2 {
+      margin-bottom: 18px;
+      color: var(--ink);
+      font-size: clamp(24px, 3vw, 30px);
+      font-weight: 750;
+      letter-spacing: -.06em;
+    }
+
+    .state-buttons {
+      display: grid;
+      gap: 6px;
+    }
+
+    .state-button {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-height: 47px;
+      padding: 7px 13px;
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      background: #202720;
+      color: #dedbcf;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .state-button::before {
+      width: 8px;
+      height: 8px;
+      border: 1px solid #9f9b82;
+      border-radius: 50%;
+      content: "";
+    }
+
+    .state-button:hover { background: #31382b; }
+    .state-button[aria-pressed="true"] { border-color: #a58d60; background: #393327; color: #ffe1a4; }
+    .state-button[aria-pressed="true"]::before { border-color: var(--gold); background: var(--gold); }
+
+    .state-description {
+      min-height: 3.1em;
+      margin: 14px 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      word-break: keep-all;
+    }
+
+    .play-example {
+      width: 100%;
+      min-height: 46px;
+      padding: 8px 14px;
+      border: 1px solid #f6dbaa;
+      border-radius: 7px;
+      background: #ecd19c;
+      color: #252016;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .play-example:hover { background: #ffe4ac; }
+
+    @media (max-width: 900px) {
+      .review {
+        grid-template-columns: minmax(0, 860px);
+        gap: 25px;
+        padding: 14px 14px 28px;
+      }
+
+      .stage { width: 100%; border-radius: 12px; }
+      .review-panel { padding: 0 3px; }
+      .state-buttons { grid-template-columns: 1fr 1fr; }
+      .review-panel h2 { margin-bottom: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="review">
+    <section class="stage" id="stage" data-state="ready" aria-labelledby="game-title">
+      <img class="courtyard" src="../../06_자산/이미지/덧뵈기/마당 배경/마당 배경 손그림.png" alt="">
+      <header class="hud">
+        <div>
+          <span class="collection">버나잡이 한 판</span>
+          <h1 class="game-title" id="game-title">같은 색 방울 터트리기</h1>
+        </div>
+        <div class="timer">
+          <span class="timer-label">남은 시간</span>
+          <span class="timer-value"><span id="seconds">30</span><span class="timer-unit">초</span></span>
+        </div>
+        <div class="score">
+          <span class="score-label">점수</span>
+          <span class="score-track" aria-hidden="true"><span class="score-fill" id="score-fill"></span></span>
+          <span class="score-value" id="score">0</span>
+        </div>
+      </header>
+
+      <div class="targets" id="targets" role="img" aria-label="화면 가장자리는 여러 줄이고 중앙은 한 줄인 방울 42개">
+        <span class="orb" data-color="blue" style="--x:7.56%; --y:24%"></span>
+        <span class="orb" data-color="blue" style="--x:14.09%; --y:24%"></span>
+        <span class="orb" data-color="yellow" style="--x:20.62%; --y:24%"></span>
+        <span class="orb" data-color="yellow" style="--x:27.15%; --y:24%"></span>
+        <span class="orb" data-color="blue" style="--x:33.68%; --y:24%"></span>
+        <span class="orb" data-color="blue" style="--x:40.21%; --y:24%"></span>
+        <span class="orb" data-color="magenta" data-example-hit style="--x:46.74%; --y:24%"></span>
+        <span class="orb" data-color="magenta" data-example-hit style="--x:53.26%; --y:24%"></span>
+        <span class="orb" data-color="yellow" style="--x:59.79%; --y:24%"></span>
+        <span class="orb" data-color="yellow" style="--x:66.32%; --y:24%"></span>
+        <span class="orb" data-color="blue" style="--x:72.85%; --y:24%"></span>
+        <span class="orb" data-color="blue" style="--x:79.38%; --y:24%"></span>
+        <span class="orb" data-color="magenta" style="--x:85.91%; --y:24%"></span>
+        <span class="orb" data-color="magenta" style="--x:92.44%; --y:24%"></span>
+
+        <span class="orb" data-color="yellow" style="--x:4.3%; --y:34.33%"></span>
+        <span class="orb" data-color="blue" style="--x:10.83%; --y:34.33%"></span>
+        <span class="orb" data-color="magenta" style="--x:17.36%; --y:34.33%"></span>
+        <span class="orb" data-color="magenta" style="--x:23.89%; --y:34.33%"></span>
+        <span class="orb" data-color="yellow" style="--x:30.41%; --y:34.33%"></span>
+        <span class="orb" data-color="yellow" style="--x:69.59%; --y:34.33%"></span>
+        <span class="orb" data-color="blue" style="--x:76.11%; --y:34.33%"></span>
+        <span class="orb" data-color="yellow" style="--x:82.64%; --y:34.33%"></span>
+        <span class="orb" data-color="magenta" style="--x:89.17%; --y:34.33%"></span>
+        <span class="orb" data-color="yellow" style="--x:95.7%; --y:34.33%"></span>
+
+        <span class="orb" data-color="magenta" style="--x:7.56%; --y:44.66%"></span>
+        <span class="orb" data-color="yellow" style="--x:14.09%; --y:44.66%"></span>
+        <span class="orb" data-color="magenta" style="--x:20.62%; --y:44.66%"></span>
+        <span class="orb" data-color="yellow" style="--x:27.15%; --y:44.66%"></span>
+        <span class="orb" data-color="yellow" style="--x:33.68%; --y:44.66%"></span>
+        <span class="orb" data-color="blue" style="--x:66.32%; --y:44.66%"></span>
+        <span class="orb" data-color="blue" style="--x:72.85%; --y:44.66%"></span>
+        <span class="orb" data-color="yellow" style="--x:79.38%; --y:44.66%"></span>
+        <span class="orb" data-color="yellow" style="--x:85.91%; --y:44.66%"></span>
+        <span class="orb" data-color="blue" style="--x:92.44%; --y:44.66%"></span>
+
+        <span class="orb" data-color="yellow" style="--x:4.3%; --y:55%"></span>
+        <span class="orb" data-color="blue" style="--x:10.83%; --y:55%"></span>
+        <span class="orb" data-color="blue" style="--x:17.36%; --y:55%"></span>
+        <span class="orb" data-color="yellow" style="--x:23.89%; --y:55%"></span>
+        <span class="orb" data-color="blue" style="--x:76.11%; --y:55%"></span>
+        <span class="orb" data-color="magenta" style="--x:82.64%; --y:55%"></span>
+        <span class="orb" data-color="magenta" style="--x:89.17%; --y:55%"></span>
+        <span class="orb" data-color="yellow" style="--x:95.7%; --y:55%"></span>
+      </div>
+
+      <div class="rod" aria-hidden="true"></div>
+      <div class="plate" id="plate" data-color="magenta" role="img" aria-label="자홍색 테두리의 버나"></div>
+      <div class="orb impact-orb" data-color="magenta" aria-hidden="true"></div>
+      <div class="impact-points" aria-hidden="true">+2</div>
+      <div class="catch-guide" aria-hidden="true"></div>
+      <p class="instruction" id="instruction">버나와 같은 색의 방울을 맞히세요.</p>
+    </section>
+
+    <aside class="review-panel" aria-labelledby="review-heading">
+      <h2 id="review-heading">화면 상태</h2>
+      <div class="state-buttons" role="group" aria-label="살펴볼 화면 상태">
+        <button type="button" class="state-button" data-state="ready" aria-pressed="true">투척 전</button>
+        <button type="button" class="state-button" data-state="impact" aria-pressed="false">방울 터짐</button>
+        <button type="button" class="state-button" data-state="catch" aria-pressed="false">받기 직전</button>
+        <button type="button" class="state-button" data-state="next" aria-pressed="false">다음 버나</button>
+      </div>
+      <p class="state-description" id="state-description" aria-live="polite">버나 테두리와 방울 배치를 보고 던질 위치를 고릅니다.</p>
+      <button type="button" class="play-example" id="play-example" aria-pressed="false">예시 재생</button>
+    </aside>
+  </main>
+  <script>
+    const states = {
+      ready: {
+        seconds: 30,
+        score: 0,
+        gauge: 0,
+        plateColor: 'magenta',
+        plateLabel: '자홍색 테두리의 버나',
+        instruction: '버나와 같은 색의 방울을 맞히세요.',
+        description: '버나 테두리와 방울 배치를 보고 던질 위치를 고릅니다.'
+      },
+      impact: {
+        seconds: 28,
+        score: 2,
+        gauge: 13,
+        plateColor: 'magenta',
+        plateLabel: '자홍색 테두리의 버나',
+        instruction: '자홍 방울 2개 명중',
+        description: '처음 닿은 방울과 이어진 자홍 방울이 함께 터집니다.'
+      },
+      catch: {
+        seconds: 27,
+        score: 2,
+        gauge: 13,
+        plateColor: 'magenta',
+        plateLabel: '내려오는 자홍색 테두리의 버나',
+        instruction: '낙하 예상 위치에 막대 끝을 맞추세요.',
+        description: '버나가 내려올 위치를 막대 높이에 표시합니다.'
+      },
+      next: {
+        seconds: 26,
+        score: 2,
+        gauge: 13,
+        plateColor: 'blue',
+        plateLabel: '파란색 테두리의 새 버나',
+        instruction: '버나와 같은 색의 방울을 맞히세요.',
+        description: '버나를 놓친 뒤 복구된 화면입니다. 새 버나의 색으로 다음 목표를 고릅니다.'
+      }
+    };
+
+    const stage = document.getElementById('stage');
+    const targets = document.getElementById('targets');
+    const popped = targets.querySelectorAll('[data-example-hit]');
+    const plate = document.getElementById('plate');
+    const seconds = document.getElementById('seconds');
+    const score = document.getElementById('score');
+    const scoreFill = document.getElementById('score-fill');
+    const instruction = document.getElementById('instruction');
+    const description = document.getElementById('state-description');
+    const buttons = [...document.querySelectorAll('.state-button')];
+    const play = document.getElementById('play-example');
+    let playback = 0;
+
+    function show(state) {
+      const frame = states[state];
+      stage.dataset.state = state;
+      plate.dataset.color = frame.plateColor;
+      plate.setAttribute('aria-label', frame.plateLabel);
+      seconds.textContent = frame.seconds;
+      score.textContent = frame.score;
+      scoreFill.style.width = frame.gauge + '%';
+      instruction.textContent = frame.instruction;
+      description.textContent = frame.description;
+      popped.forEach(orb => orb.classList.toggle('is-popped', state !== 'ready'));
+      targets.setAttribute('aria-label', state === 'ready'
+        ? '화면 가장자리는 여러 줄이고 중앙은 한 줄인 방울 42개'
+        : '중앙의 자홍 방울 두 개가 터지고 방울 40개가 남은 배치');
+      buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.state === state)));
+    }
+
+    function setPlayback(active) {
+      play.textContent = active ? '재생 중지' : '예시 재생';
+      play.setAttribute('aria-pressed', String(active));
+    }
+
+    function stop() {
+      clearTimeout(playback);
+      playback = 0;
+      setPlayback(false);
+    }
+
+    buttons.forEach(button => button.addEventListener('click', () => {
+      stop();
+      show(button.dataset.state);
+    }));
+
+    play.addEventListener('click', () => {
+      if (playback) {
+        stop();
+        return;
+      }
+
+      const frames = Object.keys(states);
+      let index = 0;
+      setPlayback(true);
+
+      function step() {
+        show(frames[index]);
+        index += 1;
+        if (index < frames.length) {
+          playback = setTimeout(step, 1450);
+        } else {
+          stop();
+        }
+      }
+
+      step();
+    });
+  </script>
+</body>
+</html>

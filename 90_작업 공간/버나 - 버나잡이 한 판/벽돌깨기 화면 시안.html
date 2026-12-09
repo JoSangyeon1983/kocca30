@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>벽돌깨기 화면 시안</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Pretendard, "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
+      color: #f8f0db;
+      background: #171d19;
+      --gold: #f2cd83;
+      --muted: #c5c4af;
+    }
+
+    * { box-sizing: border-box; }
+    body, h1, h2, p { margin: 0; }
+    button { font: inherit; }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+    .review {
+      display: grid;
+      grid-template-columns: minmax(0, 1120px) minmax(175px, 198px);
+      align-items: center;
+      justify-content: center;
+      gap: clamp(20px, 3vw, 40px);
+      min-height: 100svh;
+      padding: clamp(16px, 2.4vw, 38px);
+      background: radial-gradient(ellipse at 30% 30%, #2c3328, transparent 72%);
+    }
+
+    .stage {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      container-type: size;
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      border: 1px solid #7b6d50;
+      border-radius: 15px;
+      background: #172b24;
+      box-shadow: 0 0 0 5px #0e1712, 0 24px 55px #0d120fbd;
+    }
+
+    .courtyard, .stage::before {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .courtyard {
+      z-index: -2;
+      object-fit: cover;
+      filter: brightness(.66) saturate(.77);
+    }
+    .stage::before {
+      z-index: -1;
+      content: "";
+      background:
+        radial-gradient(ellipse at 50% 67%, transparent 28%, #0a1712b0 100%),
+        linear-gradient(180deg, #10251eed 0%, #1a352cc7 37%, #263b2d59 70%, #1a251a56 100%);
+    }
+
+    .hud {
+      position: absolute;
+      inset: 0 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(22cqh, 43cqh) auto;
+      align-items: center;
+      gap: 4.3cqh;
+      padding: 3.7cqh 5cqh 2.4cqh;
+    }
+    .game-title {
+      font-size: 6.3cqh;
+      font-weight: 850;
+      letter-spacing: -.075em;
+      line-height: 1.15;
+    }
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: .85cqh;
+    }
+    .hud-label {
+      color: #f0e5cd;
+      font-size: 2.6cqh;
+      font-weight: 700;
+    }
+    .hud-number {
+      color: var(--gold);
+      font-size: 4.6cqh;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-track {
+      display: block;
+      overflow: hidden;
+      height: 1.65cqh;
+      border: 1px solid #bcad796c;
+      border-radius: 99px;
+      background: #0f211abf;
+    }
+    .score-fill {
+      display: block;
+      width: var(--score-progress, 0%);
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #b39456, #f3d590);
+      transition: width .18s ease-out;
+    }
+    .timer {
+      display: grid;
+      gap: .7cqh;
+      padding-left: 2.9cqh;
+      min-width: 14cqh;
+      border-left: 1px solid #c8b68166;
+      text-align: right;
+    }
+    .timer-unit { font-size: 2.5cqh; margin-left: .55cqh; }
+
+    .field-frame {
+      position: absolute;
+      inset: 17.5cqh 2.5cqh 1.8cqh;
+      border: 1px solid #e7d29a40;
+      border-bottom-color: transparent;
+      border-radius: 1.5cqh 1.5cqh 0 0;
+      pointer-events: none;
+    }
+    .bricks {
+      position: absolute;
+      top: 23.5%;
+      left: 21.65%;
+      right: 21.65%;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-auto-rows: 4.56cqh;
+      gap: 1.25cqh 1.04cqh;
+    }
+    .brick {
+      position: relative;
+      border: 1px solid var(--edge);
+      border-radius: .68cqh;
+      background: linear-gradient(177deg, var(--light), var(--face) 39%, var(--face) 79%, var(--shadow) 82%);
+      box-shadow: inset 0 .26cqh #fff7d580, 0 .52cqh 1.1cqh #080f0b90;
+    }
+    .brick::after {
+      position: absolute;
+      inset: .42cqh .58cqh .86cqh;
+      border: 1px solid #fff4cc48;
+      border-radius: .42cqh;
+      content: "";
+    }
+    .brick[data-row="0"] { --light: #e8a07b; --face: #ac5c49; --shadow: #713928; --edge: #e3a481; }
+    .brick[data-row="1"] { --light: #f7d598; --face: #be884f; --shadow: #76542f; --edge: #edc981; }
+    .brick[data-row="2"] { --light: #a4d5b9; --face: #5c947b; --shadow: #38634e; --edge: #a7c9a4; }
+    .brick[data-row="3"] { --light: #a1c2d6; --face: #5a829e; --shadow: #345065; --edge: #aacad8; }
+    .brick[data-row="4"] { --light: #c6b6d7; --face: #86739e; --shadow: #554563; --edge: #c8b6db; }
+    .brick[data-broken="true"] { visibility: hidden; }
+
+    .rod {
+      position: absolute;
+      top: var(--rod-y);
+      left: var(--rod-x);
+      width: 1.65cqh;
+      height: 28cqh;
+      translate: -50% 0;
+      border-radius: .7cqh .7cqh 0 0;
+      background: linear-gradient(90deg, #502d1e, #a45f39 17%, #f4bc78 46%, #be7a50 64%, #59351f);
+      box-shadow: .45cqh .65cqh .9cqh #100c08a3;
+    }
+    .plate {
+      position: absolute;
+      top: var(--plate-y);
+      left: var(--plate-x);
+      width: 24cqh;
+      height: 6.3cqh;
+      translate: -50% -50%;
+      border: .75cqh solid #b7452f;
+      border-bottom-color: #7f2d26;
+      border-radius: 50%;
+      background:
+        repeating-radial-gradient(ellipse, transparent 0 .62cqh, #8e602738 .68cqh .75cqh, transparent .85cqh 1.1cqh),
+        radial-gradient(ellipse at 50% 26%, #f5d9a3, #bc8751 71%, #785030);
+      box-shadow: inset 0 .51cqh .65cqh #fff1b38c, 0 .65cqh 0 #602d22, 0 1.15cqh 1.15cqh #1c150ca3;
+    }
+    .ball, .drop-ring {
+      position: absolute;
+      top: var(--ball-y);
+      left: var(--ball-x);
+      translate: -50% -50%;
+      border-radius: 50%;
+    }
+    .ball {
+      width: 3.75cqh;
+      height: 3.75cqh;
+      border: 1px solid #fffde7;
+      background: radial-gradient(circle at 32% 26%, #ffffff, #fce8b6 38%, #deb66f 72%, #986331);
+      box-shadow: 0 0 2.1cqh #fff0b4a0, 0 .48cqh .65cqh #271b1190;
+    }
+    .drop-ring {
+      display: none;
+      width: 7cqh;
+      height: 7cqh;
+      border: 1px dashed #fff1b6c9;
+      box-shadow: 0 0 1.4cqh #ffe7a150;
+    }
+    .stage[data-state="drop"] .drop-ring,
+    .stage[data-state="retry"] .drop-ring { display: block; }
+
+    .catch-ring {
+      display: none;
+      position: absolute;
+      top: var(--rod-y);
+      left: var(--rod-x);
+      translate: -50% -50%;
+      width: 16cqh;
+      height: 4.2cqh;
+      border: 1px dashed #c3edc5a8;
+      border-radius: 50%;
+    }
+    .stage[data-state="throw"] .catch-ring { display: block; }
+    .points {
+      position: absolute;
+      top: var(--ball-y);
+      left: var(--ball-x);
+      translate: 3.15cqh -77%;
+      color: #ffdda1;
+      font-size: 4.45cqh;
+      font-weight: 850;
+      line-height: 1;
+      text-shadow: 0 .28cqh .75cqh #201005;
+    }
+    .status {
+      position: absolute;
+      left: 50%;
+      top: 49%;
+      translate: -50% -50%;
+      padding: 1.2cqh 2.6cqh;
+      border: 1px solid #d5be84a0;
+      border-radius: 99px;
+      color: #fdf0ca;
+      background: #14261fe8;
+      font-size: 3.65cqh;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .panel {
+      display: grid;
+      gap: 13px;
+      min-width: 0;
+    }
+    .panel h2 { color: #f1e2bd; font-size: 16px; font-weight: 800; }
+    .state-buttons { display: grid; gap: 6px; }
+    .state-button {
+      min-height: 40px;
+      padding: 8px 12px;
+      color: #f1ead6;
+      background: #202923;
+      border: 1px solid #536057;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .state-button:hover { border-color: #b7a779; }
+    .state-button[aria-pressed="true"] {
+      color: #fff3d2;
+      border-color: #ccaa6c;
+      background: #433923;
+    }
+    .description { min-height: 3.4em; color: #efe5cb; font-size: 13px; line-height: 1.7; }
+    .preview-note { border-top: 1px solid #536057; padding-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+    @media (max-width: 760px) {
+      .review { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; padding-top: 20px; }
+      .state-buttons { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); }
+      .description { min-height: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .score-fill { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="review">
+    <section class="stage" id="stage" data-state="drop" aria-labelledby="game-title">
+      <img class="courtyard" src="../../06_자산/이미지/덧뵈기/마당 배경/마당 배경 손그림.png" alt="">
+      <header class="hud">
+        <h1 class="game-title" id="game-title">벽돌깨기</h1>
+        <div class="score">
+          <div class="score-top">
+            <span class="hud-label">점수</span>
+            <span class="hud-number" id="score">0</span>
+          </div>
+          <div class="score-track" id="score-track" role="progressbar" aria-label="점수 게이지"
+               aria-valuemin="0" aria-valuenow="0">
+            <span class="score-fill"></span>
+          </div>
+        </div>
+        <div class="timer">
+          <span class="hud-label">남은 시간</span>
+          <span class="hud-number"><span id="seconds">30</span><span class="timer-unit">초</span></span>
+        </div>
+      </header>
+
+      <div class="field-frame" aria-hidden="true"></div>
+      <div class="bricks" id="bricks" role="img"></div>
+      <div class="catch-ring" aria-hidden="true"></div>
+      <div class="rod" aria-hidden="true"></div>
+      <div class="plate" role="img" aria-label="붉은 테두리의 나무 버나"></div>
+      <div class="drop-ring" aria-hidden="true"></div>
+      <div class="ball" role="img" aria-label="공"></div>
+      <span class="points" id="points" aria-hidden="true" hidden></span>
+      <p class="status" id="status" hidden>벽돌 모두 파괴</p>
+    </section>
+
+    <aside class="panel" aria-labelledby="panel-title">
+      <h2 id="panel-title">화면 상태</h2>
+      <div class="state-buttons" role="group" aria-label="살펴볼 장면">
+        <button class="state-button" type="button" data-state="drop" aria-pressed="true">공 투입</button>
+        <button class="state-button" type="button" data-state="bounce" aria-pressed="false">막대 위 튕기기</button>
+        <button class="state-button" type="button" data-state="throw" aria-pressed="false">투척 튕기기</button>
+        <button class="state-button" type="button" data-state="retry" aria-pressed="false">공 재투입</button>
+        <button class="state-button" type="button" data-state="clear" aria-pressed="false">마지막 벽돌 파괴</button>
+      </div>
+      <p class="description" id="description" aria-live="polite"></p>
+      <p class="preview-note">벽돌 배치와 점수 수치는 화면 검토용 예시입니다.</p>
+    </aside>
+  </main>
+
+  <script>
+    const columns = 7;
+    const rows = 5;
+    const brickCount = columns * rows;
+    const targetScore = 220;
+    const states = {
+      drop: {
+        seconds: 30, score: 0, broken: [], plate: [50, 80], rod: [50, 82], ball: [50, 58],
+        description: '화면 중앙에 위치를 예고한 뒤 벽돌 아래로 공 한 개를 떨어뜨립니다.'
+      },
+      bounce: {
+        seconds: 28, score: 1, broken: [], plate: [49, 79], rod: [49, 81], ball: [49, 71], points: '+1',
+        description: '막대 위 버나 가운데에 맞은 공이 위로 튕기며 기본 점수를 얻습니다.'
+      },
+      throw: {
+        seconds: 26, score: 4, broken: [], plate: [48, 66], rod: [48, 82], ball: [52, 57], points: '+3',
+        description: '띄운 버나의 오른쪽에 맞은 공이 오른쪽 위로 향합니다. 기본 점수에 투척 추가 점수를 더합니다.'
+      },
+      retry: {
+        seconds: 19, score: 24, broken: [19, 26, 32, 33], plate: [50, 80], rod: [50, 82], ball: [50, 58],
+        description: '공을 놓쳐도 시간은 흐릅니다. 남은 벽돌과 획득한 점수를 유지하고 공을 다시 투입합니다.'
+      },
+      clear: {
+        seconds: 8, score: 186, broken: Array.from({length: brickCount}, (_, index) => index),
+        plate: [62, 80], rod: [62, 82], ball: [63, 53], points: '+5',
+        description: '마지막 벽돌의 점수를 반영합니다. 게이지가 덜 찼어도 미니게임을 종료하고 다음 화면으로 전환합니다.'
+      }
+    };
+
+    const stage = document.getElementById('stage');
+    const board = document.getElementById('bricks');
+    const score = document.getElementById('score');
+    const meter = document.getElementById('score-track');
+    const seconds = document.getElementById('seconds');
+    const points = document.getElementById('points');
+    const status = document.getElementById('status');
+    const description = document.getElementById('description');
+    const buttons = [...document.querySelectorAll('.state-button')];
+    meter.setAttribute('aria-valuemax', targetScore);
+    const bricks = Array.from({length: brickCount}, (_, index) => {
+      const brick = document.createElement('span');
+      brick.className = 'brick';
+      brick.dataset.row = String(Math.floor(index / columns));
+      brick.setAttribute('aria-hidden', 'true');
+      board.append(brick);
+      return brick;
+    });
+
+    function setPosition(name, [x, y]) {
+      stage.style.setProperty('--' + name + '-x', x + '%');
+      stage.style.setProperty('--' + name + '-y', y + '%');
+    }
+
+    function renderState(name) {
+      const state = states[name];
+      stage.dataset.state = name;
+      setPosition('plate', state.plate);
+      setPosition('rod', state.rod);
+      setPosition('ball', state.ball);
+      bricks.forEach((brick, index) => {
+        brick.dataset.broken = String(state.broken.includes(index));
+      });
+      board.setAttribute('aria-label', '남은 벽돌 ' + (brickCount - state.broken.length) + '개');
+      score.textContent = state.score;
+      seconds.textContent = state.seconds;
+      meter.setAttribute('aria-valuenow', state.score);
+      stage.style.setProperty('--score-progress', (100 * state.score / targetScore) + '%');
+      points.textContent = state.points ?? '';
+      points.hidden = !state.points;
+      status.hidden = name !== 'clear';
+      description.textContent = state.description;
+      buttons.forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.state === name));
+      });
+    }
+
+    buttons.forEach(button => {
+      button.addEventListener('click', () => renderState(button.dataset.state));
+    });
+    renderState('drop');
+  </script>
+</body>
+</html>
