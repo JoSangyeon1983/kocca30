@@ -1,0 +1,24 @@
+body.bundled-minigame { padding-top: 0; }
+.game-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 7px clamp(16px, 3vw, 42px);
+  background: #161e18;
+  border-bottom: 1px solid #425044;
+}
+.game-navigation button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid #667967;
+  border-radius: 7px;
+  color: #f4eed8;
+  background: #26362c;
+  font: 600 14px/1.4 "Malgun Gothic", "맑은 고딕", sans-serif;
+  cursor: pointer;
+}
+.game-navigation button:hover { background: #394b3b; }
+.game-navigation button:focus-visible {
+  outline: 2px solid #ffdb91;
+  outline-offset: 2px;
+}

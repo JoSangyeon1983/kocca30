@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>버나 미니게임 모음</title>
+  <style>
+    :root {
+      font-family: "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+      color: #f4eed8;
+      background: #161e18;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: clamp(24px, 5vw, 68px);
+      background: radial-gradient(ellipse at 30% 0%, #364338 0, #161e18 68%);
+    }
+    main { width: min(100%, 980px); }
+    h1 {
+      font-size: clamp(36px, 6vw, 72px);
+      letter-spacing: -.085em;
+      line-height: 1.14;
+      margin: 0 0 12px;
+    }
+    p { margin: 0; }
+    main > p { color: #c8c8b1; font-size: clamp(15px, 1.8vw, 18px); }
+    nav {
+      margin-top: clamp(30px, 5vw, 62px);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .choice {
+      --accent: #ffdb91;
+      color: inherit;
+      min-height: clamp(162px, 22vw, 230px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      position: relative;
+      text-decoration: none;
+      padding: clamp(22px, 3.4vw, 40px);
+      border: 1px solid #5c6858;
+      border-top: 3px solid var(--accent);
+      background: linear-gradient(165deg, #354033, #242e25 78%);
+      border-radius: 12px;
+    }
+    .choice.ensemble {
+      --accent: #b6d6a9;
+      background: linear-gradient(165deg, #304137, #242e25 78%);
+    }
+    .choice:hover { border-color: var(--accent); background: #3a4939; }
+    .choice:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .choice h2 {
+      font-size: clamp(25px, 4vw, 42px);
+      letter-spacing: -.065em;
+      margin: 0 26px 10px 0;
+      line-height: 1.2;
+    }
+    .choice p { color: #d5d5c0; line-height: 1.65; font-size: 15px; word-break: keep-all; }
+    .arrow {
+      position: absolute;
+      right: clamp(22px, 3.4vw, 40px);
+      top: clamp(20px, 3vw, 34px);
+      color: var(--accent);
+      font-size: 27px;
+    }
+    @media (max-width: 600px) { nav { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>버나 미니게임 모음</h1>
+    <p>플레이할 미니게임을 선택하세요.</p>
+    <nav aria-label="미니게임 선택">
+      <a class="choice" href="bell/index.html?start=1" aria-labelledby="bell-name" aria-describedby="bell-intro">
+        <span class="arrow" aria-hidden="true">→</span>
+        <h2 id="bell-name">방울 장단</h2>
+        <p id="bell-intro">떨어지는 방울을 받아 단음을 울리고, 버나를 띄워 세 음 멜로디를 만들어요.</p>
+      </a>
+      <a class="choice ensemble" href="ensemble/index.html?start=1" aria-labelledby="ensemble-name" aria-describedby="ensemble-intro">
+        <span class="arrow" aria-hidden="true">→</span>
+        <h2 id="ensemble-name">장단 연주</h2>
+        <p id="ensemble-intro">버나를 움직이고 돌려 사물놀이 합주의 빠르기와 음색을 바꿔요.</p>
+      </a>
+    </nav>
+  </main>
+</body>
+</html>

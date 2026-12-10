@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>버나 음악 미니게임</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #f5efe0;
+      --muted: #b6bbab;
+      --warm: #f2c375;
+      --green: #c0d2a5;
+      --line: #39423c;
+      --panel: #202822;
+      font-family: "Pretendard", "맑은 고딕", system-ui, sans-serif;
+      background: #161c18;
+      color: var(--paper);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 280px; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, summary:focus-visible, .stage:focus-visible {
+      outline: 2px solid var(--warm);
+      outline-offset: 4px;
+    }
+    button:disabled { opacity: 0.44; cursor: default; }
+    .shell { max-width: 1280px; margin: auto; padding: clamp(18px, 4vw, 54px); }
+    header { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 26px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(34px, 5.6vw, 61px); letter-spacing: -0.085em; line-height: 1.12; }
+    h2 { font-size: 20px; letter-spacing: -0.055em; }
+    .subtitle { color: var(--muted); font-size: 14px; margin-top: 12px; line-height: 1.55; }
+    .button {
+      min-height: 44px;
+      border: 1px solid #525d50;
+      border-radius: 8px;
+      background: #2a342b;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .button:not(:disabled):hover { background: #364438; }
+    .primary { background: var(--warm); color: #2b2113; border-color: var(--warm); min-width: 112px; }
+    .primary:not(:disabled):hover { background: #ffda99; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr); gap: 18px; align-items: start; }
+    .instrument { min-width: 0; display: grid; gap: 14px; }
+    .stage {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      min-height: 390px;
+      height: min(47vw, 482px);
+      border-radius: 16px;
+      border: 1px solid #4b5948;
+      background:
+        radial-gradient(ellipse at 52% 58%, #394631 0%, #29372a 54%, #212b24 87%);
+      touch-action: pan-y;
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 70px 32px 92px;
+      border: 1px dashed #a8b69136;
+      border-radius: 18px;
+      background:
+        linear-gradient(90deg, transparent calc(50% - .5px), #c1d2a722 50%, transparent calc(50% + .5px)),
+        linear-gradient(transparent calc(50% - .5px), #c1d2a722 50%, transparent calc(50% + .5px));
+      pointer-events: none;
+    }
+    .stage-head {
+      position: absolute;
+      z-index: 2;
+      top: 19px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warm); }
+    .stage[data-state="playing"] .status::before { background: #bee29e; box-shadow: 0 0 13px #bde79868; }
+    .stage[data-state="fallen"] .status::before { background: #eda28d; }
+    .stage-hint { font-size: 12px; color: #d2dac3; text-align: right; }
+    .shape {
+      position: absolute;
+      z-index: 1;
+      left: var(--px, 50%);
+      top: var(--py, 51%);
+      width: clamp(88px, 17vw, 210px);
+      height: 1px;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .plate {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: clamp(33px, 5.9vw, 72px);
+      top: calc(-1 * clamp(16px, 2.9vw, 36px));
+      border-radius: 50%;
+      border: 2px solid #704822;
+      background:
+        radial-gradient(ellipse at 52% 37%, #ffe5a056, transparent 55%),
+        repeating-radial-gradient(ellipse at 50% 50%, #e0ad60 0 5px, #c8934d 7px 8px, #dfab5c 9px 14px);
+      box-shadow: inset 0 0 0 5px #e5bc77, inset 0 0 0 7px #956030,
+        0 5px 0 #704725, 0 9px 12px #10181099;
+      transform: translateY(var(--lift, 0px));
+    }
+    .plate::after {
+      content: "";
+      position: absolute;
+      inset: 41% 46%;
+      border-radius: 50%;
+      background: #814921;
+      box-shadow: 0 0 0 3px #f7d791;
+      transform: translate(var(--spin-x, 0px), var(--spin-y, 0px));
+    }
+    .stick {
+      position: absolute;
+      left: calc(50% - 4px);
+      top: 2px;
+      width: 8px;
+      height: clamp(63px, 10vw, 132px);
+      border-radius: 9px 9px 14px 14px;
+      background: linear-gradient(90deg, #67492b, #dfb578 50%, #845c34);
+      transform: rotate(var(--stick-tilt, 0deg));
+      transform-origin: top center;
+      box-shadow: 2px 3px 5px #1520158a;
+    }
+    .beat-panel {
+      position: absolute;
+      inset: auto 14px 14px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #161e17e8;
+      border: 1px solid #4e5c45;
+      border-radius: 10px;
+      padding: 10px 13px;
+    }
+    .beats, .families { display: flex; align-items: center; gap: 7px; }
+    .beat {
+      width: 29px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      color: #bbc5b1;
+      background: #293629;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+    }
+    .beat:first-child { border: 1px solid #71805e; }
+    .beat.active { color: #242015; background: var(--warm); font-weight: 750; }
+    .family {
+      color: #bac4b2;
+      padding: 4px 7px;
+      border-radius: 4px;
+      font-size: 12px;
+      background: #283228;
+      white-space: nowrap;
+    }
+    .family.active { background: var(--green); color: #212819; }
+    .listen .shape, .listen .beats, .listen .families { visibility: hidden; }
+    .listen .beat-panel { display: none; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .actions .end { margin-left: auto; }
+    kbd {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 4px 2px;
+      border: 1px solid #61705b;
+      border-radius: 4px;
+      font: 11px ui-monospace, monospace;
+      color: #ced8c1;
+    }
+    .controls { display: grid; gap: 15px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 19px; }
+    .panel h2 { margin-bottom: 16px; }
+    .control + .control { margin-top: 18px; }
+    .control-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .control label { font-size: 14px; font-weight: 670; }
+    output { font-size: 13px; color: var(--warm); font-variant-numeric: tabular-nums; }
+    input[type="range"] { margin: 8px 0 4px; accent-color: #e8ba70; width: 100%; height: 19px; cursor: pointer; }
+    .ends { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--muted); }
+    details summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+    .tests { margin-top: 12px; display: grid; gap: 9px; }
+    .test-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+    .test-buttons button { padding: 6px 9px; min-height: 37px; font-size: 12px; }
+    .setting { font-size: 12px; color: var(--muted); }
+    .setting input[type="number"] { background: #182019; color: var(--paper); border: 1px solid #56634f; border-radius: 5px; width: 62px; padding: 4px; }
+    .log { display: grid; gap: 5px; list-style: none; padding: 8px 0 0; margin: 0; overflow-wrap: anywhere; }
+    .log li { font-size: 12px; color: #d6dfcc; font-variant-numeric: tabular-nums; }
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .error { color: #ffb49e; margin-top: 8px; }
+    .copyright { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 23px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .copyright a { color: #c9d9bd; text-underline-offset: 0.22em; }
+    @media (max-width: 800px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .stage { height: 420px; min-height: 0; }
+    }
+    @media (max-width: 480px) {
+      header { flex-wrap: wrap; margin-bottom: 17px; }
+      .stage { height: 344px; }
+      .stage::before { inset: 63px 22px 93px; }
+      .stage-head { inset: 14px 14px auto; }
+      .beat-panel { inset: auto 10px 11px; }
+      .actions .end { margin-left: 0; }
+      .panel { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>버나 음악 미니게임</h1>
+        <p class="subtitle">버나를 움직이고 돌려 사물놀이 합주를 바꿔 보세요.</p>
+        <p class="hint error" id="error" role="alert" hidden></p>
+      </div>
+      <button class="button primary" id="start" type="button">합주 시작</button>
+    </header>
+
+    <div class="layout">
+      <section class="instrument" aria-label="버나 연주">
+        <div class="stage" id="stage" tabindex="0" data-state="idle" aria-label="버나 연주 공간">
+          <div class="stage-head">
+            <span class="status" id="status" role="status">시작 대기</span>
+            <span class="stage-hint" id="stage-hint">방향키로 이동</span>
+          </div>
+          <div class="shape" id="shape" aria-hidden="true">
+            <div class="stick"></div>
+            <div class="plate"></div>
+          </div>
+          <div class="beat-panel" aria-label="현재 박과 악기">
+            <div class="beats">
+              <span class="beat">1</span><span class="beat">2</span><span class="beat">3</span><span class="beat">4</span>
+            </div>
+            <div class="families">
+              <span class="family" data-family="장구">장구</span>
+              <span class="family" data-family="북">북</span>
+              <span class="family" data-family="꽹과리">꽹과리</span>
+              <span class="family" data-family="징">징</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="button" id="throw" type="button" disabled>던져 받기 <kbd>Space</kbd></button>
+          <button class="button end" id="listen" type="button" aria-pressed="false">시각 반응 숨기기</button>
+        </div>
+      </section>
+
+      <aside class="controls" aria-label="조작 설정과 검증">
+        <section class="panel" aria-labelledby="control-title">
+          <h2 id="control-title">조작과 소리</h2>
+          <div class="control">
+            <div class="control-head"><label for="x">좌우 이동 <kbd>← →</kbd></label><output for="x" id="x-value">중간</output></div>
+            <input id="x" type="range" min="0" max="100" value="50" aria-describedby="x-ends">
+            <div class="ends" id="x-ends"><span>잔가락 적게</span><span>잔가락 많이</span></div>
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="y">상하 이동 <kbd>↓ ↑</kbd></label><output for="y" id="y-value">균등</output></div>
+            <input id="y" type="range" min="0" max="100" value="50" aria-describedby="y-ends">
+            <div class="ends" id="y-ends"><span>장구와 북</span><span>꽹과리와 징</span></div>
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="rotation">회전수 <kbd>Q E</kbd></label><output for="rotation" id="rotation-value">135 BPM</output></div>
+            <input id="rotation" type="range" min="0" max="100" value="50" aria-describedby="rotation-ends">
+            <div class="ends" id="rotation-ends"><span>108 BPM</span><span>162 BPM</span></div>
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="angle">막대 기울기 <kbd>A D</kbd></label><output for="angle" id="angle-value">약</output></div>
+            <input id="angle" type="range" min="-100" max="100" value="0" aria-describedby="angle-ends">
+            <div class="ends" id="angle-ends"><span>왼쪽 기울임</span><span>수직</span><span>오른쪽 기울임</span></div>
+          </div>
+        </section>
+
+        <details class="panel" id="diagnostics">
+          <summary>검증 도구</summary>
+          <div class="tests">
+            <div class="test-buttons">
+              <button class="button" id="fall" type="button" disabled>낙하 모의 <kbd>G</kbd></button>
+              <button class="button" id="recover" type="button" disabled>막대 위 복귀 <kbd>R</kbd></button>
+              <button class="button" id="tracker" type="button" disabled>추적 끊기 <kbd>T</kbd></button>
+              <button class="button" id="tracker-reset" type="button" disabled>상태 유실 후 복구</button>
+            </div>
+            <label class="setting">강약 기준 막대 각도 <input id="reference" type="number" min="10" max="100" value="100" step="1"> %</label>
+            <p class="hint">던질 때 ‘얼쑤!’를 한 번 재생하고, 받는 순간 합주가 돌아옵니다.</p>
+            <ol class="log" id="log" aria-label="최근 소리와 조작 기록"></ol>
+          </div>
+        </details>
+      </aside>
+    </div>
+    <footer class="copyright">
+      <span>낱타격 음원 제공 국립국악원, 「국악기 디지털 음원」</span>
+      <a href="https://www.gugak.go.kr/digitaleum/front/monotone/list.do">음원 출처</a>
+      <a href="https://www.kogl.or.kr/info/license.do">공공누리 제1유형</a>
+    </footer>
+  </main>
+  <script type="application/json" id="sound-data"><!-- EMBEDDED AUDIO --></script>
+  <script>/* ENSEMBLE CORE */</script>
+  <script>/* PAGE CONTROLS */</script>
+</body>
+</html>

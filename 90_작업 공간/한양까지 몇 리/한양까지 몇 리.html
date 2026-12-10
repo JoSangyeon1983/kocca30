@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>한양까지 몇 리</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Malgun Gothic", "맑은 고딕", sans-serif;
+      background: #eee6d3;
+      color: #283124;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: clamp(18px, 4vh, 40px) 0 26px;
+      background: radial-gradient(ellipse at 48% 0%, #fbf4e5, #e9dfc8 75%);
+    }
+
+    main { width: min(calc(100% - 32px), 1152px); margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px 22px; flex-wrap: wrap; }
+    h1 { margin: 0; font-family: "Batang", "바탕", serif; font-size: clamp(29px, 4vw, 47px); letter-spacing: -.065em; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px 15px; color: #414c3c; font-size: 13px; }
+    .control { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+
+    kbd {
+      padding: 3px 7px;
+      border: 1px solid #b9ad8e;
+      border-radius: 4px;
+      background: #fff9ec;
+      color: #303c2c;
+      font: 700 12px "Consolas", monospace;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.35fr;
+      align-items: stretch;
+      margin: 16px 0 12px;
+      border: 1px solid #b9ae91;
+      border-radius: 10px;
+      background: #fbf5e9;
+    }
+
+    .metric { min-width: 0; min-height: 62px; padding: 10px 17px; }
+    .metric + .metric { border-left: 1px solid #d8ceb6; }
+    .label { display: block; margin-bottom: 2px; color: #52624d; font-size: 12px; font-weight: 700; }
+    .value { color: #273524; font-size: clamp(15px, 2.3vw, 24px); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .unit { margin-left: 3px; color: #52624d; font-size: 12px; white-space: nowrap; }
+
+    .stamina-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    #stamina-value { color: #41543d; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    progress { display: block; width: 100%; height: 9px; margin-top: 8px; border: 0; border-radius: 5px; background: #e2dbc8; accent-color: #5b7c53; }
+    progress::-webkit-progress-bar { border-radius: 5px; background: #e2dbc8; }
+    progress::-webkit-progress-value { border-radius: 5px; background: #5b7c53; }
+    progress::-moz-progress-bar { border-radius: 5px; background: #5b7c53; }
+    progress.low::-webkit-progress-value { background: #bc643d; }
+    progress.low::-moz-progress-bar { background: #bc643d; }
+
+    .stage {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      border-radius: 13px;
+      background: #cad9c6;
+      outline: 1px solid #a79c7d;
+      box-shadow: 0 16px 38px #60584226;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; border-radius: inherit; outline: none; }
+
+    .cover {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-items: start;
+      justify-items: center;
+      padding: clamp(8px, 3.5vw, 40px) 12px 10px;
+      border-radius: inherit;
+      background: linear-gradient(#253b2b47, #253b2b12 65%, #253b2b00);
+    }
+
+    .cover[hidden], .breath[hidden] { display: none; }
+
+    .card {
+      width: min(100%, 385px);
+      padding: clamp(9px, 2.3vw, 24px);
+      border: 1px solid #b4a584;
+      border-radius: 11px;
+      background: #fff8e9f5;
+      box-shadow: 0 8px 20px #2e3d2c26;
+      text-align: center;
+    }
+
+    .card h2 { margin: 0; color: #293b2c; font-family: "Batang", "바탕", serif; font-size: clamp(17px, 3vw, 29px); letter-spacing: -.05em; }
+    .card p { margin: 7px 0 12px; color: #435140; font-size: clamp(11px, 1.35vw, 15px); line-height: 1.5; text-wrap: balance; }
+
+    button {
+      min-height: 39px;
+      padding: 6px 21px;
+      border: 1px solid #2b4934;
+      border-radius: 6px;
+      background: #385940;
+      color: #fff9e8;
+      font: 700 14px "Malgun Gothic", "맑은 고딕", sans-serif;
+      cursor: pointer;
+    }
+
+    button:hover { background: #486d4c; }
+    button:focus-visible { outline: 2px solid #355d40; outline-offset: 3px; }
+
+    .breath {
+      position: absolute;
+      top: 8%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 0;
+      padding: 5px 12px;
+      border: 1px solid #ab7553;
+      border-radius: 5px;
+      background: #fff4df;
+      color: #784631;
+      font-size: clamp(12px, 2vw, 17px);
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    @media (max-width: 520px) {
+      main { width: calc(100% - 24px); }
+      .metric { min-height: 51px; padding: 6px 8px; }
+      .card { width: min(100%, 240px); }
+      .card p { margin: 4px 0 7px; }
+      .card button { min-height: 33px; padding: 3px 14px; font-size: 12px; }
+    }
+  </style>
+  <script src="플레이.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>한양까지 몇 리</h1>
+      <div class="controls" id="controls" aria-label="조작 방법">
+        <span class="control"><kbd>W</kbd> 가속</span>
+        <span class="control"><kbd>S</kbd> 감속</span>
+        <span class="control"><kbd>Space</kbd> 점프</span>
+      </div>
+    </header>
+    <section class="hud" aria-label="주행 상태">
+      <div class="metric">
+        <span class="label" id="distance-label">이동 거리</span>
+        <output id="distance" class="value" aria-labelledby="distance-label" aria-live="off">0.0</output><span class="unit">리</span>
+      </div>
+      <div class="metric">
+        <span class="label" id="rpm-label">버나 회전수</span>
+        <output id="rpm" class="value" aria-labelledby="rpm-label" aria-live="off">0</output><span class="unit">RPM</span>
+      </div>
+      <div class="metric">
+        <div class="stamina-heading">
+          <label class="label" for="stamina">체력</label>
+          <span id="stamina-value" aria-hidden="true">100%</span>
+        </div>
+        <progress id="stamina" max="100" value="100"></progress>
+      </div>
+    </section>
+    <div class="stage">
+      <canvas id="stage" width="1280" height="720" tabindex="-1" aria-label="한양으로 가는 선비와 화면 하단 가운데의 버나" aria-describedby="controls"></canvas>
+      <p id="breath" class="breath" role="status" hidden>숨 고르는 중</p>
+      <div id="cover" class="cover">
+        <div class="card">
+          <h2 id="cover-title">과거 보러 한양으로</h2>
+          <p id="cover-detail">버나를 돌려 달리고, 체력이 줄면 속도를 늦춰요.</p>
+          <button id="start" type="button">달리기 시작</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
